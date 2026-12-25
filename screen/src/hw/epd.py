@@ -170,6 +170,15 @@ class EPD:
     def init(self):
         if (epdconfig.module_init() != 0):
             return -1
+        self.init_registers()
+
+        return 0
+
+    '''
+    function : Set up the panel without opening the pins again. Also wakes it from deep sleep
+    parameter:
+    '''
+    def init_registers(self):
         # EPD hardware init start
         self.reset()
         
@@ -199,8 +208,6 @@ class EPD:
         self.send_data(0x80)
         
         self.ReadBusy()
-        
-        return 0
 
     '''
     function : Initialize the e-Paper fast register
@@ -320,6 +327,33 @@ class EPD:
         self.send_data2(image)  
         self.TurnOnDisplay()
     
+    '''
+    function : Partial refresh from one image to another, for a panel that was asleep
+    parameter:
+        previous : Image data on the screen now
+        image : Image data
+    '''
+    def display_change(self, previous, image):
+        self.init_registers()
+        self.send_command(0x3C) # BorderWavefrom
+        self.send_data(0x80)
+
+        self.send_command(0x26) # what the panel compares the new image with
+        self.send_data2(previous)
+        self.SetCursor(0, 0)
+        self.send_command(0x24) # WRITE_RAM
+        self.send_data2(image)
+        self.TurnOnDisplayPart()
+
+    '''
+    function : Deep sleep, but with the pins open. init_registers wakes it up
+    parameter:
+    '''
+    def rest(self):
+        self.send_command(0x10) # enter deep sleep
+        self.send_data(0x01)
+        epdconfig.delay_ms(100)
+
     '''
     function : Clear screen
     parameter:

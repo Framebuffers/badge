@@ -8,6 +8,7 @@ from PIL import Image
 from .hw import EPD
 from .features import DisplayRoutines, DisplayTests, HealthStatus, startup
 from .features.clear import kill_display_processes
+from .features.frames import show_frames
 
 TEST_IMG_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'img', 'test')
 
@@ -145,6 +146,9 @@ def build_parser():
     # test
     sub.add_parser('test', help='Run full display test suite')
 
+    # frames
+    sub.add_parser('frames', help='Stay open and draw the images sent through stdin')
+
     return parser
 
 
@@ -170,6 +174,10 @@ def main():
     kill_display_processes()
 
     epd = EPD()
+    if args.command == 'frames':
+        show_frames(epd)
+        return
+
     epd.init()
     display = DisplayRoutines(epd)
     test = DisplayTests(display)
